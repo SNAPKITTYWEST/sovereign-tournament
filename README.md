@@ -2,9 +2,9 @@
 
 Formal mathematics tournament pitting sovereign fine-tuned agents against frontier models on Ahmad's novel mathematics. Run entirely via AWS Bedrock — no direct API keys.
 
-**Result:** Nova (SnapKitty fine-tune) **4800** vs Nemotron (SnapKitty fine-tune) **1200**. External models (GPT-OSS, MiniMax, KIMI) produced **zero output**.
+**Result:** Nova (SnapKitty Mistral fine-tune) **4800** vs Nemotron (NVIDIA stock 120B) **1200**. External models (GPT-OSS, MiniMax, KIMI) produced **zero output**.
 
-Both champions are Mistral fine-tunes built from the SnapKitty sovereign stack. The builder beat its own creations.
+Nova is a sovereign Mistral fine-tune trained on Ahmad's novel mathematics. Nemotron is NVIDIA's stock Nemotron Super 120B — an unmodified frontier model. The fine-tune destroyed the frontier model on formal reasoning.
 
 ---
 
@@ -46,13 +46,13 @@ Match 4: Devstral vs MiniMax ── (eliminated: MiniMax zero output)
 
 ## Championship Breakdown
 
-### Nova (Champion)
+### Nova — SnapKitty Mistral Fine-Tune (Champion)
 - **24 theorems** — all formally proven, zero `sorry`, zero counterexamples
 - **0 kills by Palymis** — survived all 7 attacks
 - **92% audit accuracy** — correctly identified 16 critical bugs in opponent
 - Demonstrated honesty, rigor, and constructive problem-solving
 
-### Nemotron (Runner-up)
+### Nemotron — NVIDIA Stock 120B (Runner-up)
 - **0 solid theorems** — all 8 broken (type errors, false claims, `sorry`)
 - **8 kills by Palymis** — all theorems invalidated
 - **0% audit accuracy** — claimed 11 critical bugs in Nova, all were false
@@ -116,11 +116,21 @@ No human-in-the-loop during matches. Ahmad renders final judgment only after all
 
 ## Key Finding
 
-Fine-tuned sovereign agents (trained on Ahmad's novel mathematics) **dominate** frontier models on formal reasoning tasks. External models either:
-- Produce zero output (KIMI, MiniMax, GPT-OSS)
-- Produce broken proofs that fail under adversarial scrutiny (stock Nemotron, DeepSeek)
+A sovereign Mistral fine-tune (trained on Ahmad's novel mathematics) **dominates** frontier models on formal reasoning tasks. The competition:
 
-The fine-tuned models (Nova, Nemotron-sovereign) know the mathematical domain deeply enough to produce proofs that survive attack.
+| Model | Type | Result |
+|-------|------|--------|
+| **Nova** | SnapKitty Mistral fine-tune | **4800 pts — CHAMPION** |
+| Nemotron 120B | NVIDIA stock (unmodified) | 1200 pts — all proofs broken |
+| DeepSeek V3.2 | Stock frontier | Eliminated round 1 |
+| Qwen3 | Stock frontier | Eliminated round 1 |
+| GLM5 | Stock frontier | Eliminated round 1 |
+| Devstral | Stock frontier | Won match 4 vs MiniMax |
+| GPT-OSS | Stock frontier | Zero output |
+| MiniMax | Stock frontier | Zero output |
+| KIMI | Stock frontier | Zero output |
+
+The fine-tune knows the mathematical domain deeply enough to produce proofs that survive adversarial attack. Stock frontier models either produce nothing or produce work that crumbles under scrutiny.
 
 ---
 
