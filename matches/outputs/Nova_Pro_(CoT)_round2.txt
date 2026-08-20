@@ -1,0 +1,172 @@
+```sql
+-- A) SQL
+SELECT id, embedding <-> (SELECT embedding FROM nodes WHERE id = :center_id) AS similarity
+FROM nodes
+WHERE id!= :center_id
+ORDER BY similarity
+LIMIT 50;
+```
+
+```javascript
+// B) JavaScript
+const canvas = document.getElementById('graph');
+const ctx = canvas.getContext('2d');
+const nodes = new Float32Array([]);
+const edges = new Float32Array([]);
+const velocities = new Float32Array([]);
+let tooltip = document.getElementById('tooltip');
+let highlighted = new Set();
+
+const k = 100, γ = 0.85, α = 100;
+const width = canvas.width, height = canvas.height;
+
+function addNode(id, x, y, label) {
+  const idx = nodes.length / 3;
+  nodes.push(x, y, id);
+  velocities.push(0, 0);
+  return idx;
+}
+
+function addEdge(i, j, similarity) {
+  const idx = edges.length / 3;
+  edges.push(i, j, similarity);
+  return idx;
+}
+
+function repulsion(i, j) {
+  const dx = nodes[i * 3] - nodes[j * 3];
+  const dy = nodes[i * 3 + 1] - nodes[j * 3 + 1];
+  const dist = Math.hypot(dx, dy);
+  const force = k * k / dist;
+  const angle = Math.atan2(dy, dx);
+  return [force * Math.cos(angle), force * Math.sin(angle)];
+}
+
+function attraction(i, j, similarity) {
+  const dx = nodes[i * 3] - nodes[j * 3];
+  const dy = nodes[i * 3 + 1] - nodes[j * 3 + 1];
+  const dist = Math.hypot(dx, dy);
+  const rest = α / similarity;
+  const force = (dist - rest) / dist;
+  const angle = Math.atan2(dy, dx);
+  return [force * dx, force * dy];
+}
+
+function integrate() {
+  for (let i = 0; i < nodes.length; i += 3) {
+    let fx = 0, fy = 0;
+    for (let j = 0; j < edges.length; j += 3) {
+      const iEdge = edges[j], jEdge = edges[j + 1];
+      if (iEdge === i) {
+        [fx += attraction(i, jEdge, edges[j + 2])[0], fy += attraction(i, jEdge, edges[j + 2])[1]];
+      } else if (jEdge === i) {
+        [fx += attraction(i, iEdge, edges[j + 2])[0], fy += attraction(i, iEdge, edges[j + 2])[1]];
+      }
+      if (i!== iEdge && i!== jEdge) {
+        [fx += repulsion(i, iEdge)[0], fy += repulsion(i, iEdge)[1]];
+        [fx += repulsion(i, jEdge)[0], fy += repulsion(i, jEdge)[1]];
+      }
+    }
+    velocities[i / 3 * 2] += fx;
+    velocities[i / 3 * 2 + 1] += fy;
+    nodes[i] += velocities[i / 3 * 2] * γ;
+    nodes[i + 1] += velocities[i / 3 * 2 + 1] * γ;
+    velocities[i / 3 * 2] *= γ;
+    velocities[i / 3 * 2 + 1] *= γ;
+  }
+}
+
+function render() {
+  ctx.clearRect(0, 0, width, height);
+  for (let i = 0; i < edges.length; i += 3) {
+    const iNode = edges[i], jNode = edges[i + 1];
+    ctx.beginPath();
+    ctx.moveTo(nodes[iNode * 3], nodes[iNode * 3 + 1]);
+    ctx.lineTo(nodes[jNode * 3], nodes[jNode * 3 + 1]);
+    ctx.strokeStyle = `rgba(0, 0, 0, ${edges[i + 2]})`;
+    ctx.stroke();
+  }
+  for (let i = 0; i < nodes.length; i += 3) {
+    ctx.beginPath();
+    ctx.arc(nodes[i], nodes[i + 1], 5, 0, 2 * Math.PI);
+    ctx.fillStyle = highlighted.has(nodes[i + 2]) ?'red' : 'black';
+    ctx.fill();
+  }
+  requestAnimationFrame(render);
+}
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  for (let i = 0; i < nodes.length; i += 3) {
+    if (Math.hypot(x - nodes[i], y - nodes[i + 1]) < 10) {
+      tooltip.style.left = `${e.pageX}px`;
+      tooltip.style.top = `${e.pageY}px`;
+      tooltip.textContent = nodes[i + 2];
+      tooltip.style.display = 'block';
+      return;
+    }
+  }
+  tooltip.style.display = 'none';
+});
+
+canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  for (let i = 0; i < nodes.length; i += 3) {
+    if (Math.hypot(x - nodes[i], y - nodes[i + 1]) < 10) {
+      highlighted.clear();
+      dfs(nodes[i + 2]);
+      break;
+    }
+  }
+});
+
+function dfs(id) {
+  const idx = Math.floor(nodes.findIndex(n => n === id) / 3);
+  if (!highlighted.has(id)) {
+    highlighted.add(id);
+    for (let i = 0; i < edges.length; i += 3) {
+      if (edges[i] === idx || edges[i + 1] === idx) {
+        dfs(nodes[Math.floor(edges[i] * 3) + 2]);
+        dfs(nodes[Math.floor(edges[i + 1] * 3) + 2]);
+      }
+    }
+  }
+}
+
+requestAnimationFrame(render);
+setInterval(integrate, 16);
+```
+
+```html
+<!-- C) HTML -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --tooltip-bg: rgba(255, 255, 255, 0.8);
+      --tooltip-text: black;
+    }
+    #tooltip {
+      position: absolute;
+      background: var(--tooltip-bg);
+      color: var(--tooltip-text);
+      padding: 5px;
+      border: 1px solid black;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="graph" width="800" height="600"></canvas>
+  <div id="tooltip"></div>
+  <script src="graph.js"></script>
+</body>
+</html>
+```

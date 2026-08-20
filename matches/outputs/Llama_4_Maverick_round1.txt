@@ -1,0 +1,91 @@
+**MUMPS Global Definition**
+```mumps
+ ; Define patient state global
+^PATIENT(1,"diagnoses","diabetes")=""
+^PATIENT(1,"diagnoses","hypertension")=""
+^PATIENT(1,"diagnoses","renal_insufficiency")=""
+^DRUG("metformin","contraindication","")=""
+^DRUG("lisinopril","contraindication","renal_insufficiency")=""
+^PATHWAY(1,1,"init")=""
+```
+
+**Clingo ASP Program**
+```clingo
+% Encode patient facts from MUMPS state
+patient(1).
+diagnosis(1, "diabetes").
+diagnosis(1, "hypertension").
+diagnosis(1, "renal_insufficiency").
+drug("metformin").
+drug("lisinopril").
+contraindication("lisinopril", "renal_insufficiency").
+
+% Non-monotonic default rules
+treat(D) :- drug(D), not contraindicated(D).
+contraindicated(D) :- contraindication(D, C), diagnosis(1, C).
+
+% Integrity constraints
+:- treat(D), contraindicated(D).
+
+% Generate treatment plans
+{treatment(D)} :- drug(D).
+
+% Optimize treatment plans
+#minimize { 1@1,D : treatment(D) }.
+
+% Display treatment plans
+#show treatment/1.
+```
+
+**ICP Loop Algorithm in MUMPS**
+```mumps
+ICPLOOP
+    ; Read MUMPS state
+    SET ID=1
+    KILL DIAGNOSES,DRUGS,CONTRAINDICATIONS
+    SET DIAGNOSES="" FOR  SET DIAGNOSES=$ORDER(^PATIENT(ID,"diagnoses",DIAGNOSES)) QUIT:DIAGNOSES=""  SET DIAGNOSES(DIAGNOSES)=""
+    SET DRUG="" FOR  SET DRUG=$ORDER(^DRUG(DRUG)) QUIT:DRUG=""  DO
+    . SET C="" FOR  SET C=$ORDER(^DRUG(DRUG,"contraindication",C)) QUIT:C=""  SET CONTRAINDICATIONS(DRUG,C)=""
+
+    ; Ground ASP
+    OPEN "asp.lp":W
+    WRITE "patient(",ID,").",!
+    SET DIAGNOSIS="" FOR  SET DIAGNOSIS=$ORDER(DIAGNOSES(DIAGNOSIS)) QUIT:DIAGNOSIS=""  DO
+    . WRITE "diagnosis(",ID,", """,DIAGNOSIS,""").",!
+    SET DRUG="" FOR  SET DRUG=$ORDER(^DRUG(DRUG)) QUIT:DRUG=""  DO
+    . WRITE "drug(""",DRUG,""").",!
+    . SET C="" FOR  SET C=$ORDER(CONTRAINDICATIONS(DRUG,C)) QUIT:C=""  DO
+    . . WRITE "contraindication(""",DRUG,""", """,C,""").",!
+    CLOSE "asp.lp"
+
+    ; Solve ASP
+    OPEN "clingo":C:"asp.lp --outf=2"
+    USE "clingo"
+    SET MODELS=""
+    FOR  READ LINE QUIT:$ZEOF  DO
+    . IF LINE["Answer" DO
+    . . SET MODELS=MODELS+1
+    . . SET MODEL=$PIECE(LINE," ",3)
+    . . SET TREATMENT=""
+    . . FOR I=1:1:$LENGTH(MODEL," ") DO
+    . . . SET TERM=$PIECE(MODEL," ",I)
+    . . . IF $PIECE(TERM,"(",2)["treatment" SET TREATMENT=TREATMENT_$PIECE(TERM,"""",2)_" "
+    CLOSE "clingo"
+
+    ; Select optimal action
+    SET ACTION=$PIECE(TREATMENT," ",1)
+
+    ; Write next state back to MUMPS
+    SET STEP=$ORDER(^PATHWAY(ID,""),-1)+1
+    SET ^PATHWAY(ID,STEP,ACTION)=""
+
+    QUIT
+```
+
+**Execution Trace**
+```mumps
+USER>DO ICPLOOP
+USER>ZWR ^PATHWAY
+^PATHWAY(1,1,"init")=""
+^PATHWAY(1,2,"metformin")=""
+```

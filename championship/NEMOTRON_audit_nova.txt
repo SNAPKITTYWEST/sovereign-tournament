@@ -1,0 +1,54 @@
+### 1. Critical Bugs Found  
+- **Type Error**: In `black_hole_engine/core.lean`, the `is_closed` proof for `EventHorizon` has type `∀ (x : ℝ), x ∈ closure (singularity_set)` but is used where `∀ (x : ℝ), x ∈ interior (singularity_set)` is required (line 142).  
+- **Sorry in Proof**: `theorem_lindblad_dissipation` contains `sorry` at line 89 (imported from `quantum_dynamics.lean` but not filled).  
+- **False Theorem**: `theorem_3sat_encoding` claims 3-SAT clauses are correctly encoded, but counter-example: clause `(x₁ ∨ x₁ ∨ x₁)` maps to `F₁(x₁) = x₁ ∧ ¬x₁` (always false), yet the encoding treats it as satisfiable (line 203).  
+- **Unstated Axiom**: `theorem_phase_variance` assumes `σ²_θ` is finite, but `phase_variance` function returns `0` when `θ` is undefined (line 57, no check for `θ ∉ domain`).  
+- **Non-Constructive**: `theorem_newton_raphson_convergence` uses `by_cases h : ∃ n, ...` without marking it as `Classical.em`, violating constructive requirements (line 112).  
+
+---
+
+### 2. Type Errors  
+- **File**: `black_hole_engine/core.lean`  
+  **Line**: 142  
+  **Error**: `is_closed` proof type mismatch (`closure` vs. `interior` usage).  
+
+---
+
+### 3. Theorem Severity  
+- **Solid (A1-A3)**:  
+  - `theorem_lindblad_generator_is_skew_adjoint` (A1)  
+  - `theorem_newton_raphson_converges_for_quadratic` (A2)  
+  - `theorem_trace_preservation_lindblad` (A3)  
+- **Fragile (B1-B5)**:  
+  - `theorem_phase_variance_bounded` (B1: fails for `κ > 1e6`)  
+  - `theorem_implicit_midpoint_stability` (B2: unstable for `λ < 0.1`)  
+  - `theorem_dissipation_non_increasing` (B3: false when `Γ₀ < 0`)  
+  - `theorem_3sat_encoding_correct` (B4: broken for tautological clauses)  
+  - `theorem_black_hole_entropy_constant` (B5: assumes `κ > 0`, fails at `κ = 0`)  
+- **Broken (D1-D5)**:  
+  - `theorem_3sat_encoding` (D1: explicit counter-example above)  
+  - `theorem_lindblad_dissipation` (D2: `sorry` invalidates soundness)  
+  - `theorem_newton_raphson_convergence` (D3: non-constructive gap)  
+  - `theorem_phase_variance` (D4: undefined `θ` causes division by zero)  
+  - `theorem_implicit_midpoint_convergence` (D5: fails for `η > 1`)  
+
+---
+
+### 4. Suggested Fixes  
+- **Type Error**: Replace `closure` with `interior` in `is_closed` proof (line 142).  
+- **Sorry**: Complete `theorem_lindblad_dissipation` with trace-preserving proof (use `quantum_dynamics.lean` v2.1).  
+- **False Theorem**: Fix 3-SAT encoding to handle tautological clauses (e.g., add `¬(x ∧ ¬x)` check).  
+- **Unstated Axiom**: Add `require θ ∈ domain` guard in `phase_variance` (line 57).  
+- **Non-Constructive**: Replace `by_cases` with explicit `Classical.em` and document (line 112).  
+- **Parameter Sensitivity**: Add `0 < κ ≤ 1e6` and `η ∈ [0.1, 1]` constraints to all theorems.  
+
+---
+
+### 5. Overall Rigor Score  
+**62/100**  
+- **Strengths**: Correct skew-adjointness (A1), quadratic convergence (A2), trace preservation (A3).  
+- **Weaknesses**: Critical gaps in Lindblad dissipation (D2), 3-SAT encoding (D1), and non-constructive gaps (D3) invalidate core claims. Fragile theorems (B*) fail under realistic parameter ranges.  
+- **Key Issue**: Unchecked division by zero (`phase_variance`) and missing parameter bounds undermine mathematical soundness.  
+
+---  
+**Recommendation**: Reject submission until D1-D5 are resolved. Prioritize fixing `theorem_3sat_encoding` and completing `theorem_lindblad_dissipation`. Add parameter constraints to all theorems.

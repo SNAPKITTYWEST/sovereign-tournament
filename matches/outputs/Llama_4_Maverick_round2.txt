@@ -1,0 +1,214 @@
+```sql
+SELECT 
+    id, 
+    metadata, 
+    embedding, 
+    (embedding <=> :query_embedding) AS similarity
+FROM 
+    embeddings
+ORDER BY 
+    similarity ASC
+LIMIT 50;
+```
+
+```javascript
+class ForceDirectedLayout {
+  constructor(canvas, data) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.nodes = data.nodes;
+    this.edges = data.edges;
+    this.nodePositions = new Float32Array(this.nodes.length * 2);
+    this.nodeVelocities = new Float32Array(this.nodes.length * 2);
+    this.k = 0.1;
+    this.gamma = 0.85;
+    this.maxSpeed = 0.05;
+    this.initPositions();
+    this.render = this.render.bind(this);
+    requestAnimationFrame(this.render);
+    this.addEventListeners();
+  }
+
+  initPositions() {
+    for (let i = 0; i < this.nodes.length; i++) {
+      this.nodePositions[i * 2] = Math.random() * this.canvas.width;
+      this.nodePositions[i * 2 + 1] = Math.random() * this.canvas.height;
+      this.nodeVelocities[i * 2] = 0;
+      this.nodeVelocities[i * 2 + 1] = 0;
+    }
+  }
+
+  coulombRepulsion(i, j) {
+    const dx = this.nodePositions[j * 2] - this.nodePositions[i * 2];
+    const dy = this.nodePositions[j * 2 + 1] - this.nodePositions[i * 2 + 1];
+    const distSquared = dx * dx + dy * dy;
+    if (distSquared === 0) return [0, 0];
+    const dist = Math.sqrt(distSquared);
+    const unitVectorX = dx / dist;
+    const unitVectorY = dy / dist;
+    const force = this.k * this.k / dist;
+    return [force * unitVectorX, force * unitVectorY];
+  }
+
+  hookeAttraction(i, j, similarity) {
+    const dx = this.nodePositions[j * 2] - this.nodePositions[i * 2];
+    const dy = this.nodePositions[j * 2 + 1] - this.nodePositions[i * 2 + 1];
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist === 0) return [0, 0];
+    const unitVectorX = dx / dist;
+    const unitVectorY = dy / dist;
+    const restLength = 1 / similarity;
+    const force = dist - restLength;
+    return [force * unitVectorX, force * unitVectorY];
+  }
+
+  updatePositions() {
+    for (let i = 0; i < this.nodes.length; i++) {
+      let forceX = 0;
+      let forceY = 0;
+      for (let j = 0; j < this.nodes.length; j++) {
+        if (i === j) continue;
+        const [repulsionX, repulsionY] = this.coulombRepulsion(i, j);
+        forceX += repulsionX;
+        forceY += repulsionY;
+      }
+      for (let j = 0; j < this.edges.length; j++) {
+        const edge = this.edges[j];
+        if (edge.source === i) {
+          const [attractionX, attractionY] = this.hookeAttraction(i, edge.target, edge.similarity);
+          forceX += attractionX;
+          forceY += attractionY;
+        } else if (edge.target === i) {
+          const [attractionX, attractionY] = this.hookeAttraction(i, edge.source, edge.similarity);
+          forceX += attractionX;
+          forceY += attractionY;
+        }
+      }
+      const accelerationX = forceX;
+      const accelerationY = forceY;
+      this.nodeVelocities[i * 2] = this.gamma * this.nodeVelocities[i * 2] + accelerationX;
+      this.nodeVelocities[i * 2 + 1] = this.gamma * this.nodeVelocities[i * 2 + 1] + accelerationY;
+      const speed = Math.sqrt(this.nodeVelocities[i * 2] * this.nodeVelocities[i * 2] + this.nodeVelocities[i * 2 + 1] * this.nodeVelocities[i * 2 + 1]);
+      if (speed > this.maxSpeed) {
+        this.nodeVelocities[i * 2] = this.nodeVelocities[i * 2] / speed * this.maxSpeed;
+        this.nodeVelocities[i * 2 + 1] = this.nodeVelocities[i * 2 + 1] / speed * this.maxSpeed;
+      }
+      this.nodePositions[i * 2] += this.nodeVelocities[i * 2];
+      this.nodePositions[i * 2 + 1] += this.nodeVelocities[i * 2 + 1];
+    }
+  }
+
+  render() {
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.updatePositions();
+    for (let i = 0; i < this.edges.length; i++) {
+      const edge = this.edges[i];
+      const sourceX = this.nodePositions[edge.source * 2];
+      const sourceY = this.nodePositions[edge.source * 2 + 1];
+      const targetX = this.nodePositions[edge.target * 2];
+      const targetY = this.nodePositions[edge.target * 2 + 1];
+      this.ctx.globalAlpha = edge.similarity;
+      this.ctx.beginPath();
+      this.ctx.moveTo(sourceX, sourceY);
+      this.ctx.lineTo(targetX, targetY);
+      this.ctx.stroke();
+    }
+    this.ctx.globalAlpha = 1;
+    for (let i = 0; i < this.nodes.length; i++) {
+      const x = this.nodePositions[i * 2];
+      const y = this.nodePositions[i * 2 + 1];
+      this.ctx.beginPath();
+      this.ctx.arc(x, y, 5, 0, 2 * Math.PI);
+      this.ctx.fill();
+    }
+    requestAnimationFrame(this.render);
+  }
+
+  addEventListeners() {
+    this.canvas.addEventListener('mousemove', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const node = this.getNodeAtPosition(x, y);
+      if (node) {
+        const tooltip = document.getElementById('tooltip');
+        tooltip.style.left = `${x}px`;
+        tooltip.style.top = `${y}px`;
+        tooltip.innerText = node.metadata;
+        tooltip.style.display = 'block';
+      } else {
+        const tooltip = document.getElementById('tooltip');
+        tooltip.style.display = 'none';
+      }
+    });
+
+    this.canvas.addEventListener('click', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const node = this.getNodeAtPosition(x, y);
+      if (node) {
+        this.highlightConnectedSubgraph(node);
+      }
+    });
+  }
+
+  getNodeAtPosition(x, y) {
+    for (let i = 0; i < this.nodes.length; i++) {
+      const nodeX = this.nodePositions[i * 2];
+      const nodeY = this.nodePositions[i * 2 + 1];
+      const distance = Math.sqrt((x - nodeX) ** 2 + (y - nodeY) ** 2);
+      if (distance < 5) {
+        return this.nodes[i];
+      }
+    }
+    return null;
+  }
+
+  highlightConnectedSubgraph(node) {
+    // implement highlighting logic here
+  }
+}
+
+async function main() {
+  const response = await fetch('/data');
+  const data = await response.json();
+  const canvas = document.getElementById('canvas');
+  new ForceDirectedLayout(canvas, data);
+}
+
+main();
+```
+
+```html
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    :root {
+      --background-color: #f0f0f0;
+      --node-color: #333;
+      --edge-color: #666;
+    }
+    body {
+      background-color: var(--background-color);
+    }
+    #canvas {
+      border: 1px solid black;
+    }
+    #tooltip {
+      position: absolute;
+      background-color: white;
+      border: 1px solid black;
+      padding: 5px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" width="800" height="600"></canvas>
+  <div id="tooltip"></div>
+  <script src="script.js"></script>
+</body>
+</html>
+```

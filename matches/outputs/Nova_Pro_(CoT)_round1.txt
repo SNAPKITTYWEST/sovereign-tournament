@@ -1,0 +1,86 @@
+```mumps
+; MUMPS Global Definitions
+^PATIENT(ID,"diagnoses",D)=""
+^DRUG(D,"contraindication",C)=""
+^PATHWAY(ID,Step,Action)=""
+
+; Sample Data
+s ^PATIENT("123","diagnoses","diabetes")=1
+s ^PATIENT("123","diagnoses","hypertension")=1
+s ^PATIENT("123","diagnoses","renal_insufficiency")=1
+s ^DRUG("metformin","contraindication","renal_insufficiency")=0
+s ^DRUG("lisinopril","contraindication","renal_insufficiency")=1
+
+clingo_program = "
+% Patient Facts
+patient(123,diabetes).
+patient(123,hypertension).
+patient(123,renal_insufficiency).
+
+% Drug Facts
+drug(metformin).
+drug(lisinopril).
+
+contraindication(metformin,renal_insufficiency).
+contraindication(lisinopril,renal_insufficiency).
+
+% Default Rules
+1 { treat(P,D) : drug(D), not contraindicated(P,D) } 1 :- patient(P,_).
+
+% Integrity Constraints
+:- treat(P,D), contraindication(D,C), patient(P,C).
+
+% Optimal Action Selection
+#minimize { 1@1, D : treat(123,D) }.
+"
+
+; ICP Loop Algorithm
+set id="123"
+set diagnoses=""
+for s ^PATIENT(id,"diagnoses",d)=1 quit:d="" diagnoses=diagnoses_d,","
+kill diagnoses_d
+set diagnoses=$extract(diagnoses,2)
+
+open "clingo" : clingo_proc use %io
+write clingo_proc, clingo_program
+write clingo_proc, "
+patient(",id,").
+"
+for s ^PATIENT(id,"diagnoses",d)=1 {
+    write clingo_proc, "patient(",id,",",d,").
+"
+}
+for s ^DRUG(d,"contraindication",c)=1 {
+    write clingo_proc, "contraindication(",d,",",c,").
+"
+}
+close clingo_proc,1
+
+set status=call("clingo","--out=atoms",clingo_proc)
+if status'=0 quit
+
+set action=""
+open "clingo" : clingo_res use %io
+read clingo_res,line
+while '$t(line) {
+    if $extract(line,1,5)="treat" {
+        set action=$extract(line,7,$length(line)-2)
+        quit:1
+    }
+    read clingo_res,line
+}
+close clingo_res
+
+if action'="" {
+    write "No safe treatment found"
+} else {
+    set step=$$GetNextStep^PATHWAY(id)
+    set ^PATHWAY(id,step,action)=1
+    write "Selected Action: ",action
+}
+
+; Helper Routine for PATHWAY
+PATHWAY
+new id,step
+q $get(^PATHWAY(id,"step"),0)+1
+```

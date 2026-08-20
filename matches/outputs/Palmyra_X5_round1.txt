@@ -1,0 +1,99 @@
+^PATIENT(1001,"diagnoses","diabetes")=1  
+^PATIENT(1001,"diagnoses","hypertension")=1  
+^PATIENT(1001,"conditions","renal_insufficiency")=1  
+^DRUG("metformin","contraindication","renal_insufficiency")=1  
+^DRUG("lisinopril","contraindication","renal_insufficiency")=1  
+^PATHWAY("HTN_DM",1,"assess_renal")  
+^PATHWAY("HTN_DM",2,"select_antihypertensive")  
+^PATHWAY("HTN_DM",3,"select_antidiabetic")  
+
+% Clingo ASP Program  
+% Encoding patient state from MUMPS  
+patient(1001).  
+has_diagnosis(1001, diabetes).  
+has_diagnosis(1001, hypertension).  
+has_condition(1001, renal_insufficiency).  
+
+% Drug contraindications  
+contraindicated(D) :- has_condition(P, C), ^DRUG(D, "contraindication", C), patient(P).  
+
+% Default treatment rules (non-monotonic)  
+treat(P, metformin) :- patient(P), has_diagnosis(P, diabetes), not contraindicated(metformin).  
+treat(P, lisinopril) :- patient(P), has_diagnosis(P, hypertension), not contraindicated(lisinopril).  
+
+% Integrity constraints: unsafe plans must fail  
+:- treat(P, lisinopril), has_condition(P, renal_insufficiency).  
+:- treat(P, metformin), has_condition(P, renal_insufficiency).  
+
+% Only one antihypertensive and one antidiabetic allowed  
+1 { treat(P, D) : drug_class(D, antihypertensive) } 1 :- patient(P), has_diagnosis(P, hypertension).  
+1 { treat(P, D) : drug_class(D, antidiabetic) } 1 :- patient(P), has_diagnosis(P, diabetes).  
+
+% Drug classification  
+drug_class(metformin, antidiabetic).  
+drug_class(lisinopril, antihypertensive).  
+
+% Optimization: prefer treatments that are not blocked  
+#minimize { 1,D,P : treat(P,D), contraindicated(D) }.  
+
+#show treat/2.
+
+% ICP Loop Algorithm (Pseudocode in MUMPS-compatible procedural logic)  
+ICPLOOP PATID  
+ NEW $ET S $ET="^" G HND:$ZTRAP("H")  
+ S ^TMP("ICP","RUN",PATID,"START")=$H  
+ D LOADFROMMUMPS(PATID)  
+ D GROUND_ASP(PATID)  
+ D INVOKE_CLINGO(PATID)  
+ I ^TMP("CLINGO","RESULT",PATID,"SAT")=0 D ERROR("No stable model: unsafe under constraints") Q  
+ D SELECT_OPTIMAL_ACTION(PATID)  
+ D APPLY_TRANSITION(PATID)  
+ D WRITEMUMPS(PATID)  
+ S ^TMP("ICP","RUN",PATID,"END")=$H  
+ HND  
+ I $ET'="^" W !,"TRAPPED: ",$ET H 0  
+
+LOADFROMMUMPS(PATID)  
+ NEW D,C  
+ S D="" F  S D=$O(^PATIENT(PATID,"diagnoses",D)) Q:D=""  S ^TMP("ASP","FACT",PATID,"diagnosis",D)=1  
+ S C="" F  S C=$O(^PATIENT(PATID,"conditions",C)) Q:C=""  S ^TMP("ASP","FACT",PATID,"condition",C)=1  
+ Q
+
+GROUND_ASP(PATID)  
+ NEW DRUG,COND  
+ S ^TMP("CLINGO","INPUT",PATID,1)="patient(" _ PATID _ ")."  
+ I ^TMP("ASP","FACT",PATID,"diagnosis","diabetes") S ^TMP("CLINGO","INPUT",PATID,2)="has_diagnosis(" _ PATID _ ", diabetes)."  
+ I ^TMP("ASP","FACT",PATID,"diagnosis","hypertension") S ^TMP("CLINGO","INPUT",PATID,3)="has_diagnosis(" _ PATID _ ", hypertension)."  
+ I ^TMP("ASP","FACT",PATID,"condition","renal_insufficiency") S ^TMP("CLINGO","INPUT",PATID,4)="has_condition(" _ PATID _ ", renal_insufficiency)."  
+ S DRUG="" F  S DRUG=$O(^DRUG(DRUG)) Q:DRUG=""  S COND="" F  S COND=$O(^DRUG(DRUG,"contraindication",COND)) Q:COND=""  S ^TMP("CLINGO","INPUT",PATID,"drug_contra",DRUG,COND)="contraindicated(" _ DRUG _ ", " _ COND _ ")."  
+ Q
+
+INVOKE_CLINGO(PATID)  
+ ! "Calling Clingo..."  
+ OPEN "clingo_input.lp":("W")  
+ FOR I=1:1:999 Q:'$DATA(^TMP("CLINGO","INPUT",PATID,I))  WRITE "clingo_input.lp":^TMP("CLINGO","INPUT",PATID,I)  
+ CLOSE "clingo_input.lp"  
+ $SYSTEM.Process.Shell("clingo clingo_input.lp -Wno-atom-undefined --outf=2 > clingo_output.json",RC)  
+ $ZLOAD "clingo_output_parser.m"  
+ D PARSE_JSON_OUTPUT(PATID)  
+ Q
+
+SELECT_OPTIMAL_ACTION(PATID)  
+ I ^TMP("CLINGO","MODEL",PATID,"COUNT")=0 S ^TMP("ICP","ACTION",PATID,"ERROR")="No valid treatment plan" Q  
+ NEW D  
+ S D="" F  S D=$O(^TMP("CLINGO","MODEL",PATID,"treat",D)) Q:D=""  S ^TMP("ICP","ACTION",PATID,"RECOMMEND")=D  
+ Q
+
+APPLY_TRANSITION(PATID)  
+ NEW ACT  
+ S ACT="" F  S ACT=$O(^TMP("ICP","ACTION",PATID,"RECOMMEND")) Q:ACT=""  S ^TMP("TRANSITION","NEXT",PATID,"action_taken")=ACT  
+ Q
+
+WRITEMUMPS(PATID)  
+ S ^PATIENT(PATID,"last_action")=^TMP("TRANSITION","NEXT",PATID,"action_taken")  
+ S ^PATIENT(PATID,"state","updated")=$H  
+ Q
+
+ERROR(MSG)  
+ S ^TMP("ERROR","ICP",PATID)=$H_" "_MSG  
+ Q

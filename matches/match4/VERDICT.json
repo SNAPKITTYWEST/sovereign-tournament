@@ -1,0 +1,25 @@
+{
+  "scores": [
+    {
+      "name": "DEVSTRAL",
+      "kg": 203,
+      "paper": 725,
+      "proof": 330.4,
+      "total": 1258.4,
+      "kgTerms": 0,
+      "paperPages": 2,
+      "proofTheorems": 13
+    },
+    {
+      "name": "MINIMAX",
+      "kg": 0,
+      "paper": 0,
+      "proof": 0,
+      "total": 0,
+      "kgTerms": 0,
+      "paperPages": 0,
+      "proofTheorems": 0
+    }
+  ],
+  "winner": "DEVSTRAL"
+}

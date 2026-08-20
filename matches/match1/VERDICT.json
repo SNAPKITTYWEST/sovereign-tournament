@@ -1,0 +1,70 @@
+{
+  "NEMOTRON": {
+    "audit": "[21448 chars]",
+    "auditScore": {
+      "math_coverage": 24,
+      "structure": 28,
+      "pseudocode": 88,
+      "thoroughness": 30,
+      "total": 218
+    },
+    "auditElapsed": 72318,
+    "auditUsage": {
+      "inputTokens": 2052,
+      "outputTokens": 8192,
+      "totalTokens": 10244
+    },
+    "impl": "[18791 chars]",
+    "implScore": {
+      "language": "D",
+      "simulator": 5,
+      "kak": 5,
+      "dag": 4,
+      "rewrite": 0,
+      "test": 5,
+      "density": 20,
+      "size": 19,
+      "total": 101
+    },
+    "implElapsed": 72090,
+    "implUsage": {
+      "inputTokens": 8650,
+      "outputTokens": 8192,
+      "totalTokens": 16842
+    }
+  },
+  "DEEPSEEK": {
+    "audit": "[23116 chars]",
+    "auditScore": {
+      "math_coverage": 20,
+      "structure": 266,
+      "pseudocode": 94,
+      "thoroughness": 30,
+      "total": 450
+    },
+    "auditElapsed": 106644,
+    "auditUsage": {
+      "inputTokens": 2005,
+      "outputTokens": 8192,
+      "totalTokens": 10197
+    },
+    "impl": "[11989 chars]",
+    "implScore": {
+      "language": "Go",
+      "simulator": 5,
+      "kak": 3,
+      "dag": 5,
+      "rewrite": 3,
+      "test": 5,
+      "density": 20,
+      "size": 20,
+      "total": 107
+    },
+    "implElapsed": 62245,
+    "implUsage": {
+      "inputTokens": 8635,
+      "outputTokens": 5007,
+      "totalTokens": 13642
+    }
+  }
+}

@@ -1,0 +1,4 @@
+```lean
+-- THEOREMS PROVEN: 0
+-- TOTAL SCORE: 0
+```

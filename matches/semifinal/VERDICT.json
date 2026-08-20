@@ -1,0 +1,24 @@
+[
+  {
+    "name": "NEMOTRON",
+    "form": 11550,
+    "impl": 147,
+    "papers": 282,
+    "total": 11979,
+    "formThms": 140,
+    "formAxioms": 5,
+    "qLines": 26,
+    "papersPages": 8
+  },
+  {
+    "name": "QWEN",
+    "form": 650,
+    "impl": 139,
+    "papers": 45,
+    "total": 834,
+    "formThms": 6,
+    "formAxioms": 0,
+    "qLines": 18,
+    "papersPages": 0
+  }
+]

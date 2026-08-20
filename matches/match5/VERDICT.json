@@ -1,0 +1,22 @@
+[
+  {
+    "name": "QWEN",
+    "phase1": 20,
+    "phase2": 220,
+    "phase3": 18,
+    "total": 258,
+    "theorems1": 0,
+    "theorems2": 10,
+    "pages": 6
+  },
+  {
+    "name": "NEMOTRON",
+    "phase1": 20,
+    "phase2": 1320,
+    "phase3": 1254,
+    "total": 2594,
+    "theorems1": 0,
+    "theorems2": 30,
+    "pages": 10
+  }
+]

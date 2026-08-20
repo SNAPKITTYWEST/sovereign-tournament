@@ -1,0 +1,18 @@
+{
+  "nova": {
+    "formalization_score": -195.6,
+    "formalization_theorems": 8,
+    "formalization_languages": 4,
+    "paper_score": 230,
+    "total": 34.400000000000006
+  },
+  "palymis": {
+    "attack_score": 140,
+    "high_attacks": 3,
+    "medium_attacks": 0,
+    "low_attacks": 0,
+    "paper_score": 348,
+    "total": 488
+  },
+  "winner": "PALYMIS"
+}

@@ -1,0 +1,63 @@
+### **Counter-Example 1 (Nemotron)**
+**Theorem Killed**: *Nemotron’s Theorem 3.2 (Logarithmic Singularity Elimination)*
+**Claim**: The logarithmic transform \( S = \log(1 + u) \) eliminates singularities in the phase variance \( \Gamma \).
+
+**Counter-Example**:
+Consider the construction:
+- \( u(t) = e^{t^2} - 1 \) (unbounded as \( t \to \infty \))
+- \( S(t) = \log(1 + u(t)) = t^2 \) (finite for all \( t \))
+- However, the phase variance \( \Gamma = \frac{dS}{dt} = 2t \) grows without bound, violating the claimed boundedness.
+
+**Error in Proof**: Nemotron assumes \( \frac{dS}{dt} \) remains bounded under logarithmic transform, but this fails when \( u \) grows super-exponentially.
+
+---
+
+### **Counter-Example 2 (Nova)**
+**Theorem Killed**: *Nova’s Theorem 4.1 (Dissipative Stability Under Lindblad Dynamics)*
+**Claim**: For any \( \Gamma_0 > 0 \), the Lindblad dissipation term \( \mathcal{D}[\rho] = \kappa (2a\rho a^\dagger - a^\dagger a \rho - \rho a^\dagger a) \) ensures \( \Gamma(t) \to 0 \) as \( t \to \infty \).
+
+**Counter-Example**:
+Let \( \kappa = 0 \) (no dissipation). Then:
+- The Lindblad term vanishes, and \( \Gamma(t) = \Gamma_0 e^{-\lambda t} \) (if \( \lambda > 0 \)) or diverges (if \( \lambda < 0 \)).
+- If \( \lambda = 0 \), \( \Gamma(t) = \Gamma_0 \) (constant, never decays).
+
+**Error in Proof**: Nova assumes \( \kappa > 0 \) is enforced, but the theorem statement does not explicitly exclude \( \kappa = 0 \).
+
+---
+
+### **Exploit 1 (Nemotron)**
+**Parameter Trap**: *Implicit Midpoint Divergence*
+- Set \( \eta = 0 \) (no noise) and \( \Gamma_0 = 1 \).
+- The implicit midpoint method for \( \dot{\Gamma} = -\lambda \Gamma \) becomes:
+  \[
+  \Gamma_{n+1} = \Gamma_n - \frac{\lambda \Delta t}{2} (\Gamma_{n+1} + \Gamma_n)
+  \]
+  Solving for \( \Gamma_{n+1} \):
+  \[
+  \Gamma_{n+1} = \frac{1 - \frac{\lambda \Delta t}{2}}{1 + \frac{\lambda \Delta t}{2}} \Gamma_n
+  \]
+  If \( \lambda \Delta t = 2 \), the denominator vanishes, causing division by zero.
+
+---
+
+### **Exploit 2 (Nova)**
+**Parameter Trap**: *Phase Variance Undefined*
+- Set \( \Gamma_0 = 0 \) (initial variance zero).
+- The phase variance equation \( \dot{\Gamma} = -\lambda \Gamma + \kappa \) becomes:
+  \[
+  \Gamma(t) = \frac{\kappa}{\lambda} (1 - e^{-\lambda t})
+  \]
+  If \( \lambda = 0 \), this reduces to \( \Gamma(t) = \kappa t \), which is undefined at \( t = 0 \) if \( \kappa \neq 0 \).
+
+---
+
+### **Severity Ranking**
+1. **Nemotron** (More Fragile)
+   - Theorem 3.2 is fundamentally flawed (logarithmic transform does not guarantee bounded derivatives).
+   - Implicit midpoint divergence is a critical numerical instability.
+
+2. **Nova** (Less Fragile)
+   - Theorem 4.1 fails only in edge cases (\( \kappa = 0 \)).
+   - Phase variance undefinedness is a corner case, not a structural flaw.
+
+**Final Verdict**: Nemotron’s formalization is more vulnerable to counter-examples and exploits.
